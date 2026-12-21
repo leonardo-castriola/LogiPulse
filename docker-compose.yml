@@ -1,0 +1,93 @@
+services:
+  postgres-remessas:
+    image: postgres:16-alpine
+    container_name: logipulse-db-remessas
+    environment:
+      POSTGRES_DB: logipulse_remessas
+      POSTGRES_USER: logipulse
+      POSTGRES_PASSWORD: logipulse_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_remessas:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logipulse -d logipulse_remessas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - logipulse-net
+
+  postgres-sla:
+    image: postgres:16-alpine
+    container_name: logipulse-db-sla
+    environment:
+      POSTGRES_DB: logipulse_sla
+      POSTGRES_USER: logipulse
+      POSTGRES_PASSWORD: logipulse_dev_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata_sla:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logipulse -d logipulse_sla"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - logipulse-net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: logipulse-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: logipulse
+      RABBITMQ_DEFAULT_PASS: logipulse_dev_password
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - logipulse-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: logipulse-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - logipulse-net
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: logipulse-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin_dev_password
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - logipulse-net
+
+volumes:
+  pgdata_remessas:
+  pgdata_sla:
+  rabbitmq_data:
+  grafana_data:
+
+networks:
+  logipulse-net:
+    driver: bridge
