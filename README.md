@@ -1,0 +1,101 @@
+# LogiPulse — Gestão de Entregas e Monitoramento de SLA
+
+Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo real. Construída com arquitetura distribuída combinando **Microsserviços (Java 21 + Spring Boot + DDD)**, **Microfrontends (Angular)**, mensageria assíncrona (**RabbitMQ**), observabilidade (**Prometheus + Grafana**) e infraestrutura como código (**Docker, Kubernetes e Terraform para Azure**).
+
+---
+
+## 🎯 Visão de Negócio
+
+O **LogiPulse** resolve o acompanhamento do ciclo de vida de remessas desde o despacho até a entrega final:
+
+- **Cadastro e ciclo de vida de remessas:** transições de status validadas por regras de domínio (`Criada` → `Coletada` → `Em Trânsito` → `Entregue` / `Atrasada`).
+- **Cálculo assíncrono de SLA e alertas:** eventos publicados via RabbitMQ avaliam se a entrega está **no prazo**, **em risco de atraso** ou **violada**.
+- **Painel operacional:** indicadores consolidados e alertas críticos em um microfrontend independente.
+- **Observabilidade técnica:** métricas de latência, taxa de erros HTTP, saúde da JVM e consumo de filas em tempo real.
+
+---
+
+## 🏗️ Arquitetura
+
+```mermaid
+flowchart LR
+    User(["Usuário"]) --> Shell["mfe-shell<br/>Angular Host"]
+    Shell --> MfeRem["mfe-remessas<br/>Remote 1"]
+    Shell --> MfeDash["mfe-dashboard-sla<br/>Remote 2"]
+
+    MfeRem --> GW["api-gateway<br/>Spring Cloud Gateway"]
+    MfeDash --> GW
+
+    GW --> RemSvc["remessas-service<br/>Java 21 · Spring Boot · DDD"]
+    GW --> SlaSvc["sla-notificacoes-service<br/>Java 21 · Spring Boot"]
+
+    RemSvc --> DbRem[("PostgreSQL<br/>remessas")]
+    SlaSvc --> DbSla[("PostgreSQL<br/>sla")]
+    RemSvc -->|Eventos| MQ(("RabbitMQ"))
+    MQ --> SlaSvc
+
+    RemSvc -. "/actuator/prometheus" .-> Prom["Prometheus"]
+    SlaSvc -. "/actuator/prometheus" .-> Prom
+    Prom --> Graf["Grafana"]
+```
+
+---
+
+## 📁 Estrutura do Monorepo
+
+```text
+LogiPulse/
+├── backend/
+│   ├── api-gateway/
+│   ├── remessas-service/
+│   └── sla-notificacoes-service/
+├── frontend/
+│   ├── mfe-shell/
+│   ├── mfe-remessas/
+│   └── mfe-dashboard-sla/
+├── infra/
+│   ├── docker/
+│   ├── k8s/
+│   ├── terraform-azure/
+│   └── observability/
+├── .github/workflows/
+├── docker-compose.yml
+└── README.md
+```
+
+---
+
+## 🛠️ Stack Tecnológica
+
+- **Back-end:** Java 21, Spring Boot 3, Spring Cloud Gateway, Spring Data JPA, Spring Boot Actuator + Micrometer, Domain-Driven Design (DDD), JUnit 5.
+- **Front-end:** Angular 17+, TypeScript, Microfrontends (Module Federation), Jest.
+- **Mensageria & Dados:** RabbitMQ, PostgreSQL 16 (padrão *database per service*).
+- **Observabilidade:** Prometheus e Grafana (com datasource pré-provisionado).
+- **DevOps & Cloud:** Docker, Docker Compose, Kubernetes, Terraform (Azure), GitHub Actions (CI/CD).
+
+---
+
+## 🚀 Como subir a infraestrutura local
+
+**Pré-requisito:** Docker Desktop em execução.
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+### Serviços disponíveis localmente
+
+| Serviço | Endereço / Porta | Credenciais padrão (dev) |
+| --- | --- | --- |
+| RabbitMQ Management | http://localhost:15672 | `logipulse` / `logipulse_dev_password` |
+| Prometheus | http://localhost:9090 | — |
+| Grafana | http://localhost:3000 | `admin` / `admin_dev_password` |
+| PostgreSQL (Remessas) | `localhost:5433` (`logipulse_remessas`) | `logipulse` / `logipulse_dev_password` |
+| PostgreSQL (SLA) | `localhost:5434` (`logipulse_sla`) | `logipulse` / `logipulse_dev_password` |
+
+---
+
+## 👤 Autor
+
+**Leonardo Castriola** — [GitHub](https://github.com/leonardo-castriola)
