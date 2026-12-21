@@ -67,7 +67,7 @@ LogiPulse/
 
 ## 🛠️ Stack Tecnológica
 
-- **Back-end:** Java 21, Spring Boot 3, Spring Cloud Gateway, Spring Data JPA, Spring Boot Actuator + Micrometer, Domain-Driven Design (DDD), JUnit 5.
+- **Back-end:** Java 21, Spring Boot 4, Spring Cloud Gateway, Spring Data JPA, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5.
 - **Front-end:** Angular 17+, TypeScript, Microfrontends (Module Federation), Jest.
 - **Mensageria & Dados:** RabbitMQ, PostgreSQL 16 (padrão *database per service*).
 - **Observabilidade:** Prometheus e Grafana (com datasource pré-provisionado).
@@ -75,7 +75,9 @@ LogiPulse/
 
 ---
 
-## 🚀 Como subir a infraestrutura local
+## 🚀 Como executar localmente
+
+### 1. Subir a infraestrutura
 
 **Pré-requisito:** Docker Desktop em execução.
 
@@ -84,10 +86,27 @@ docker compose up -d
 docker compose ps
 ```
 
+### 2. Executar o `remessas-service`
+
+**Pré-requisito:** Java 21 instalado (o projeto inclui Maven Wrapper).
+
+```bash
+cd backend/remessas-service
+
+# Linux / macOS
+./mvnw spring-boot:run
+
+# Windows (PowerShell / CMD)
+.\mvnw.cmd spring-boot:run
+```
+
 ### Serviços disponíveis localmente
 
 | Serviço | Endereço / Porta | Credenciais padrão (dev) |
 | --- | --- | --- |
+| `remessas-service` (API) | http://localhost:8081 | — |
+| `remessas-service` (Swagger UI) | http://localhost:8081/swagger-ui.html | — |
+| `remessas-service` (Health / Métricas) | http://localhost:8081/actuator/health · `/actuator/prometheus` | — |
 | RabbitMQ Management | http://localhost:15672 | `logipulse` / `logipulse_dev_password` |
 | Prometheus | http://localhost:9090 | — |
 | Grafana | http://localhost:3000 | `admin` / `admin_dev_password` |
