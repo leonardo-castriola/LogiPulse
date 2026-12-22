@@ -1,6 +1,6 @@
 # LogiPulse — Gestão de Entregas e Monitoramento de SLA
 
-Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo real. Construída com arquitetura distribuída combinando **Microsserviços (Java 21 + Spring Boot + DDD)**, **Microfrontends (Angular)**, mensageria assíncrona (**RabbitMQ**), observabilidade (**Prometheus + Grafana**) e infraestrutura como código (**Docker, Kubernetes e Terraform para Azure**).
+Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo real. Construída com arquitetura distribuída combinando **Microsserviços (Java 25 + Spring Boot + DDD)**, **Microfrontends (Angular)**, mensageria assíncrona (**RabbitMQ**), observabilidade (**Prometheus + Grafana**) e infraestrutura como código (**Docker, Kubernetes e Terraform para Azure**).
 
 ---
 
@@ -26,8 +26,8 @@ flowchart LR
     MfeRem --> GW["api-gateway<br/>Spring Cloud Gateway"]
     MfeDash --> GW
 
-    GW --> RemSvc["remessas-service<br/>Java 21 · Spring Boot · DDD"]
-    GW --> SlaSvc["sla-notificacoes-service<br/>Java 21 · Spring Boot"]
+    GW --> RemSvc["remessas-service<br/>Java 25 · Spring Boot · DDD"]
+    GW --> SlaSvc["sla-notificacoes-service<br/>Java 25 · Spring Boot"]
 
     RemSvc --> DbRem[("PostgreSQL<br/>remessas")]
     SlaSvc --> DbSla[("PostgreSQL<br/>sla")]
@@ -67,7 +67,7 @@ LogiPulse/
 
 ## 🛠️ Stack Tecnológica
 
-- **Back-end:** Java 21, Spring Boot 4, Spring Cloud Gateway, Spring Data JPA, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5.
+- **Back-end:** Java 25, Spring Boot 4, Spring Cloud Gateway, Spring Data JPA, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5.
 - **Front-end:** Angular 17+, TypeScript, Microfrontends (Module Federation), Jest.
 - **Mensageria & Dados:** RabbitMQ, PostgreSQL 16 (padrão *database per service*).
 - **Observabilidade:** Prometheus e Grafana (com datasource pré-provisionado).
@@ -88,7 +88,7 @@ docker compose ps
 
 ### 2. Executar o `remessas-service`
 
-**Pré-requisito:** Java 21 instalado (o projeto inclui Maven Wrapper).
+**Pré-requisito:** Java 25 instalado (o projeto inclui Maven Wrapper).
 
 ```bash
 cd backend/remessas-service
