@@ -1,6 +1,7 @@
 package com.logipulse.remessas.application.usecase;
 
 import com.logipulse.remessas.application.dto.RemessaResponse;
+import com.logipulse.remessas.domain.event.EventPublisher;
 import com.logipulse.remessas.domain.event.StatusRemessaAlteradoEvent;
 import com.logipulse.remessas.domain.model.Remessa;
 import com.logipulse.remessas.domain.model.StatusRemessa;
@@ -12,9 +13,11 @@ import java.util.UUID;
 public class AtualizarStatusRemessaUseCase {
 
     private final RemessaRepository remessaRepository;
+    private final EventPublisher eventPublisher;
 
-    public AtualizarStatusRemessaUseCase(RemessaRepository remessaRepository) {
+    public AtualizarStatusRemessaUseCase(RemessaRepository remessaRepository, EventPublisher eventPublisher) {
         this.remessaRepository = remessaRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public RemessaResponse executar(UUID remessaId, StatusRemessa novoStatus) {
@@ -24,7 +27,7 @@ public class AtualizarStatusRemessaUseCase {
         StatusRemessaAlteradoEvent evento = remessa.avancarStatus(novoStatus);
         Remessa atualizada = remessaRepository.salvar(remessa);
 
-        // Na próxima etapa, publicaremos 'evento' no RabbitMQ aqui!
+        eventPublisher.publicarStatusAlterado(evento);
         return RemessaResponse.fromDomain(atualizada);
     }
 }
