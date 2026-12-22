@@ -86,7 +86,7 @@ docker compose up -d
 docker compose ps
 ```
 
-### 2. Executar o `remessas-service`
+### 2. Executar e testar o `remessas-service`
 
 **Pré-requisito:** Java 25 instalado (o projeto inclui Maven Wrapper).
 
@@ -95,9 +95,11 @@ cd backend/remessas-service
 
 # Linux / macOS
 ./mvnw spring-boot:run
+./mvnw clean test
 
 # Windows (PowerShell / CMD)
 .\mvnw.cmd spring-boot:run
+.\mvnw.cmd clean test
 ```
 
 ### Serviços disponíveis localmente
@@ -112,6 +114,24 @@ cd backend/remessas-service
 | Grafana | http://localhost:3000 | `admin` / `admin_dev_password` |
 | PostgreSQL (Remessas) | `localhost:5433` (`logipulse_remessas`) | `logipulse` / `logipulse_dev_password` |
 | PostgreSQL (SLA) | `localhost:5434` (`logipulse_sla`) | `logipulse` / `logipulse_dev_password` |
+
+---
+
+## 📦 O que já está implementado (`remessas-service`)
+
+- **Domínio (DDD):** entidade `Remessa`, value object `CodigoRastreio`, máquina de estados `StatusRemessa` (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`), evento `StatusRemessaAlteradoEvent`, exceção `TransicaoStatusInvalidaException` e contrato `RemessaRepository`.
+- **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` com DTOs validados (`Jakarta Validation`).
+- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL (`RemessaEntity`, `RemessaPersistenceMapper`, `RemessaRepositoryImpl`) e tratamento global de erros com RFC 7807 (`ProblemDetail`).
+- **Testes:** testes unitários das regras de domínio (`RemessaTest`) e teste de inicialização de contexto Spring Boot (`RemessasServiceApplicationTests`).
+
+### Endpoints REST (`/api/v1/remessas`)
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/api/v1/remessas` | Cria uma nova remessa |
+| `GET` | `/api/v1/remessas` | Lista todas as remessas |
+| `GET` | `/api/v1/remessas/{id}` | Busca uma remessa por UUID |
+| `PATCH` | `/api/v1/remessas/{id}/status` | Atualiza o status validando as transições de domínio |
 
 ---
 
