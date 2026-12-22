@@ -86,20 +86,20 @@ docker compose up -d
 docker compose ps
 ```
 
-### 2. Executar e testar o `remessas-service`
+### 2. Executar e testar os microsserviços
 
-**Pré-requisito:** Java 25 instalado (o projeto inclui Maven Wrapper).
+**Pré-requisito:** Java 25 instalado (os serviços incluem Maven Wrapper).
 
 ```bash
+# remessas-service (porta 8081)
 cd backend/remessas-service
+./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
+./mvnw clean test        # Windows: .\mvnw.cmd clean test
 
-# Linux / macOS
-./mvnw spring-boot:run
-./mvnw clean test
-
-# Windows (PowerShell / CMD)
-.\mvnw.cmd spring-boot:run
-.\mvnw.cmd clean test
+# sla-notificacoes-service (porta 8082)
+cd backend/sla-notificacoes-service
+./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
+./mvnw clean test        # Windows: .\mvnw.cmd clean test
 ```
 
 ### Serviços disponíveis localmente
@@ -109,6 +109,9 @@ cd backend/remessas-service
 | `remessas-service` (API) | http://localhost:8081 | — |
 | `remessas-service` (Swagger UI) | http://localhost:8081/swagger-ui.html | — |
 | `remessas-service` (Health / Métricas) | http://localhost:8081/actuator/health · `/actuator/prometheus` | — |
+| `sla-notificacoes-service` (API) | http://localhost:8082 | — |
+| `sla-notificacoes-service` (Swagger UI) | http://localhost:8082/swagger-ui.html | — |
+| `sla-notificacoes-service` (Health / Métricas) | http://localhost:8082/actuator/health · `/actuator/prometheus` | — |
 | RabbitMQ Management | http://localhost:15672 | `logipulse` / `logipulse_dev_password` |
 | Prometheus | http://localhost:9090 | — |
 | Grafana | http://localhost:3000 | `admin` / `admin_dev_password` |
@@ -117,7 +120,9 @@ cd backend/remessas-service
 
 ---
 
-## 📦 O que já está implementado (`remessas-service`)
+## 📦 O que já está implementado
+
+### `remessas-service`
 
 - **Domínio (DDD):** entidade `Remessa`, value object `CodigoRastreio`, máquina de estados `StatusRemessa` (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`), evento `StatusRemessaAlteradoEvent`, porta `EventPublisher`, exceção `TransicaoStatusInvalidaException` e contrato `RemessaRepository`.
 - **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` (com publicação de evento ao alterar status) e DTOs validados (`Jakarta Validation`).
@@ -125,7 +130,7 @@ cd backend/remessas-service
 - **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL (`RemessaEntity`, `RemessaPersistenceMapper`, `RemessaRepositoryImpl`) e tratamento global de erros com RFC 7807 (`ProblemDetail`).
 - **Testes:** testes unitários das regras de domínio (`RemessaTest`) e teste de inicialização de contexto Spring Boot (`RemessasServiceApplicationTests`).
 
-### Endpoints REST (`/api/v1/remessas`)
+#### Endpoints REST (`/api/v1/remessas`)
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
@@ -133,6 +138,19 @@ cd backend/remessas-service
 | `GET` | `/api/v1/remessas` | Lista todas as remessas |
 | `GET` | `/api/v1/remessas/{id}` | Busca uma remessa por UUID |
 | `PATCH` | `/api/v1/remessas/{id}/status` | Atualiza o status validando as transições de domínio |
+
+### `sla-notificacoes-service`
+
+- **Domínio:** entidade `AlertaSla`, enum `StatusSla` (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`), evento `StatusRemessaAlteradoEvent` e contrato `AlertaSlaRepository`.
+- **Aplicação:** caso de uso `ProcessarEventoSlaUseCase` para avaliação de SLA e geração de alertas a partir das mudanças de status.
+- **Mensageria (RabbitMQ):** `StatusRemessaConsumer` (`@RabbitListener`) consumindo `sla.status-remessa-alterado.queue` com desserialização JSON (`RabbitMQConfig`).
+- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL dedicado (`logipulse_sla`), Actuator + Prometheus e Swagger UI.
+
+#### Endpoints REST (`/api/v1/alertas-sla`)
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/api/v1/alertas-sla` | Lista todos os alertas de SLA gerados |
 
 ---
 
