@@ -119,8 +119,9 @@ cd backend/remessas-service
 
 ## 📦 O que já está implementado (`remessas-service`)
 
-- **Domínio (DDD):** entidade `Remessa`, value object `CodigoRastreio`, máquina de estados `StatusRemessa` (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`), evento `StatusRemessaAlteradoEvent`, exceção `TransicaoStatusInvalidaException` e contrato `RemessaRepository`.
-- **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` com DTOs validados (`Jakarta Validation`).
+- **Domínio (DDD):** entidade `Remessa`, value object `CodigoRastreio`, máquina de estados `StatusRemessa` (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`), evento `StatusRemessaAlteradoEvent`, porta `EventPublisher`, exceção `TransicaoStatusInvalidaException` e contrato `RemessaRepository`.
+- **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` (com publicação de evento ao alterar status) e DTOs validados (`Jakarta Validation`).
+- **Mensageria (RabbitMQ):** `RabbitMQConfig` e `RabbitMQEventPublisher` publicando `StatusRemessaAlteradoEvent` em JSON na exchange `logipulse.remessas.exchange` (`TopicExchange`), routing key `remessa.status.alterado` e fila `sla.status-remessa-alterado.queue`.
 - **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL (`RemessaEntity`, `RemessaPersistenceMapper`, `RemessaRepositoryImpl`) e tratamento global de erros com RFC 7807 (`ProblemDetail`).
 - **Testes:** testes unitários das regras de domínio (`RemessaTest`) e teste de inicialização de contexto Spring Boot (`RemessasServiceApplicationTests`).
 
