@@ -1,0 +1,36 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: sla-notificacoes-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5434/logipulse_sla
+    username: logipulse
+    password: logipulse_dev_password
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: logipulse
+    password: logipulse_dev_password
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
