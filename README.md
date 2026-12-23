@@ -34,7 +34,8 @@ flowchart LR
     RemSvc -->|Eventos| MQ(("RabbitMQ"))
     MQ --> SlaSvc
 
-    RemSvc -. "/actuator/prometheus" .-> Prom["Prometheus"]
+    GW -. "/actuator/prometheus" .-> Prom["Prometheus"]
+    RemSvc -. "/actuator/prometheus" .-> Prom
     SlaSvc -. "/actuator/prometheus" .-> Prom
     Prom --> Graf["Grafana"]
 ```
@@ -91,6 +92,11 @@ docker compose ps
 **Pré-requisito:** Java 25 instalado (os serviços incluem Maven Wrapper).
 
 ```bash
+# api-gateway (porta 8080 — ponto único de entrada)
+cd backend/api-gateway
+./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
+./mvnw clean test        # Windows: .\mvnw.cmd clean test
+
 # remessas-service (porta 8081)
 cd backend/remessas-service
 ./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
@@ -106,10 +112,12 @@ cd backend/sla-notificacoes-service
 
 | Serviço | Endereço / Porta | Credenciais padrão (dev) |
 | --- | --- | --- |
-| `remessas-service` (API) | http://localhost:8081 | — |
+| `api-gateway` (Ponto de entrada) | http://localhost:8080 | — |
+| `api-gateway` (Health / Rotas / Métricas) | http://localhost:8080/actuator/health · `/actuator/mappings` · `/actuator/prometheus` | — |
+| `remessas-service` (API) | http://localhost:8081 *(via Gateway: `http://localhost:8080/api/v1/remessas`)* | — |
 | `remessas-service` (Swagger UI) | http://localhost:8081/swagger-ui.html | — |
 | `remessas-service` (Health / Métricas) | http://localhost:8081/actuator/health · `/actuator/prometheus` | — |
-| `sla-notificacoes-service` (API) | http://localhost:8082 | — |
+| `sla-notificacoes-service` (API) | http://localhost:8082 *(via Gateway: `http://localhost:8080/api/v1/alertas-sla`)* | — |
 | `sla-notificacoes-service` (Swagger UI) | http://localhost:8082/swagger-ui.html | — |
 | `sla-notificacoes-service` (Health / Métricas) | http://localhost:8082/actuator/health · `/actuator/prometheus` | — |
 | RabbitMQ Management | http://localhost:15672 | `logipulse` / `logipulse_dev_password` |
@@ -121,6 +129,13 @@ cd backend/sla-notificacoes-service
 ---
 
 ## 📦 O que já está implementado
+
+### `api-gateway`
+
+- **Roteamento (Spring Cloud Gateway Server WebMVC):** ponto único de entrada na porta `8080` com rotas configuradas em `application.yml`:
+  - `/api/v1/remessas/**` → `http://localhost:8081` (`remessas-service`)
+  - `/api/v1/alertas-sla/**` → `http://localhost:8082` (`sla-notificacoes-service`)
+- **Observabilidade:** Spring Boot Actuator (`health`, `info`, `prometheus`, `mappings`) integrado ao scrape do Prometheus (`infra/observability/prometheus.yml`).
 
 ### `remessas-service`
 
