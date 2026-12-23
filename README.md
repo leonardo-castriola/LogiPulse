@@ -135,6 +135,7 @@ cd backend/sla-notificacoes-service
 - **Roteamento (Spring Cloud Gateway Server WebMVC):** ponto único de entrada na porta `8080` com rotas configuradas em `application.yml`:
   - `/api/v1/remessas/**` → `http://localhost:8081` (`remessas-service`)
   - `/api/v1/alertas-sla/**` → `http://localhost:8082` (`sla-notificacoes-service`)
+- **CORS (`CorsConfig`):** configurado para os microfrontends Angular (`http://localhost:4200`, `http://localhost:4201` e `http://localhost:4202`).
 - **Observabilidade:** Spring Boot Actuator (`health`, `info`, `prometheus`, `mappings`) integrado ao scrape do Prometheus (`infra/observability/prometheus.yml`).
 
 ### `remessas-service`
