@@ -50,7 +50,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: chmod +x mvnw && ./mvnw clean test -Dtest=AlertaSlaTest,AlertaSlaControllerTest,AlertaSlaRepositoryImplTest
+      - run: chmod +x mvnw && ./mvnw clean test -Dtest=AlertaSlaTest,ProcessarEventoSlaUseCaseTest,AlertaSlaControllerTest,AlertaSlaRepositoryImplTest
 
   frontend-mfe:
     name: Frontend — Angular MFEs

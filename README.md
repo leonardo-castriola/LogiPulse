@@ -94,7 +94,7 @@ LogiPulse/
 
 ## 🛠️ Stack Tecnológica
 
-- **Back-end:** Java 25, Spring Boot 4.2.1, Spring Cloud Gateway (Server WebMVC), Spring Data JPA, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5.
+- **Back-end:** Java 25, Spring Boot 4.2.1, Spring Cloud Gateway (Server WebMVC), Spring Security / OAuth2 Resource Server (JWT), Resilience4j Circuit Breaker, Spring Data JPA, Flyway, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5, Testcontainers.
 - **Front-end:** Angular 22 (Standalone Components e Signals), TypeScript, SCSS, Microfrontends (`@angular-architects/native-federation`), Concurrently, Vitest.
 - **Mensageria & Dados:** RabbitMQ, PostgreSQL 16 (padrão *database per service*).
 - **Observabilidade:** Prometheus e Grafana (com datasource pré-provisionado).
@@ -201,18 +201,20 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 
 ### `api-gateway`
 
-- **Roteamento (Spring Cloud Gateway Server WebMVC):** ponto único de entrada na porta `8080` com rotas configuradas em `application.yml`:
+- **Roteamento (Spring Cloud Gateway Server WebMVC):** ponto único de entrada na porta `8080` com URIs parametrizadas via variáveis de ambiente (`REMESSAS_SERVICE_URL`, `SLA_SERVICE_URL`):
   - `/api/v1/remessas/**` → `http://localhost:8081` (`remessas-service`)
   - `/api/v1/alertas-sla/**` → `http://localhost:8082` (`sla-notificacoes-service`)
-- **CORS (`CorsConfig`):** configurado para os microfrontends Angular (`http://localhost:4200`, `http://localhost:4201` e `http://localhost:4202`).
+- **Resiliência (Resilience4j Circuit Breaker):** circuitos `remessasCircuitBreaker` e `slaCircuitBreaker` com fallback estruturado em RFC 7807 (`503 Service Unavailable` via `FallbackController`).
+- **Segurança (Spring Security + OAuth2 JWT):** Resource Server JWT configurável via `LOGIPULSE_SECURITY_ENABLED` (`false` por padrão em dev local; `true` em produção exigindo token válido em `/api/**`).
+- **CORS (`CorsConfig`):** `CorsConfigurationSource` integrado ao Spring Security liberando os microfrontends Angular (`4200`, `4201`, `4202`).
 - **Observabilidade:** Spring Boot Actuator (`health`, `info`, `prometheus`, `mappings`) integrado ao scrape do Prometheus (`infra/observability/prometheus.yml`).
 
 ### `remessas-service`
 
 - **Domínio (DDD):** entidade `Remessa`, value object `CodigoRastreio`, máquina de estados `StatusRemessa` (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`), evento `StatusRemessaAlteradoEvent`, porta `EventPublisher`, exceção `TransicaoStatusInvalidaException` e contrato `RemessaRepository`.
 - **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` (`@Transactional`, com publicação de evento somente após o *commit* no banco) e DTOs validados (`Jakarta Validation`), incluindo o indicador `atrasada` em `RemessaResponse`.
-- **Mensageria (RabbitMQ):** `RabbitMQConfig` e `RabbitMQEventPublisher` publicando `StatusRemessaAlteradoEvent` em JSON na exchange `logipulse.remessas.exchange` (`TopicExchange`), routing key `remessa.status.alterado`, fila `sla.status-remessa-alterado.queue` e **DLQ** (`logipulse.remessas.dlx` → `sla.status-remessa-alterado.dlq`).
-- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL (`RemessaEntity`, `RemessaPersistenceMapper`, `RemessaRepositoryImpl`) e tratamento global de erros com RFC 7807 (`ProblemDetail`, incluindo `400` com erros por campo e `422 Unprocessable Content`).
+- **Mensageria (RabbitMQ):** `RabbitMQConfig` (`JacksonJsonMessageConverter`) e `RabbitMQEventPublisher` publicando `StatusRemessaAlteradoEvent` (com `eventId` UUID para idempotência) em JSON na exchange `logipulse.remessas.exchange` (`TopicExchange`), routing key `remessa.status.alterado`, fila `sla.status-remessa-alterado.queue` e **DLQ** (`logipulse.remessas.dlx` → `sla.status-remessa-alterado.dlq`).
+- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL + **Flyway** (`V1__create_remessas_table.sql`, `ddl-auto: validate`), parâmetros `${ENV_VAR:default}` e tratamento global de erros com RFC 7807 (`ProblemDetail`, `400` com erros por campo e `422 Unprocessable Content`).
 - **Testes:** testes unitários das regras de domínio (`RemessaTest`) e teste de inicialização de contexto Spring Boot (`RemessasServiceApplicationTests`).
 
 #### Endpoints REST (`/api/v1/remessas`)
@@ -228,9 +230,9 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 ### `sla-notificacoes-service`
 
 - **Domínio:** entidade `AlertaSla`, enum `StatusSla` (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`), evento `StatusRemessaAlteradoEvent` e contrato `AlertaSlaRepository`.
-- **Aplicação:** caso de uso `ProcessarEventoSlaUseCase` para avaliação de SLA e geração de alertas a partir das mudanças de status.
-- **Mensageria (RabbitMQ):** `StatusRemessaConsumer` (`@RabbitListener`) consumindo `sla.status-remessa-alterado.queue` (com **DLQ** `sla.status-remessa-alterado.dlq`) e desserialização JSON (`RabbitMQConfig`).
-- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL dedicado (`logipulse_sla`), Actuator + Prometheus e Swagger UI.
+- **Aplicação:** caso de uso `ProcessarEventoSlaUseCase` (`@Transactional`) com **idempotência por `eventId`** (evitando duplicação em entregas *at-least-once* do RabbitMQ).
+- **Mensageria (RabbitMQ):** `StatusRemessaConsumer` (`@RabbitListener`) consumindo `sla.status-remessa-alterado.queue` (com **DLQ** `sla.status-remessa-alterado.dlq`) e desserialização JSON via `JacksonJsonMessageConverter`.
+- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL dedicado (`logipulse_sla`) + **Flyway** (`V1__create_alertas_sla_table.sql` e `V2__add_event_id_to_alertas_sla.sql`, `ddl-auto: validate`), parâmetros `${ENV_VAR:default}`, Actuator + Prometheus e Swagger UI.
 - **Testes:** testes unitários das regras de avaliação de SLA (`AlertaSlaTest`) e teste de contexto Spring Boot (`SlaNotificacoesServiceApplicationTests`).
 
 #### Endpoints REST (`/api/v1/alertas-sla`)
@@ -262,8 +264,8 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 | Serviço | Suítes de Teste | Escopo |
 | :--- | :--- | :--- |
 | `remessas-service` | `RemessaTest`, `RemessaControllerTest`, `RemessaRepositoryImplTest`, `RemessasServiceApplicationTests` | Regras de domínio DDD, camada HTTP/validação/422 via MockMvc, persistência real com Testcontainers (PostgreSQL 16) e contexto Spring. |
-| `sla-notificacoes-service` | `AlertaSlaTest`, `AlertaSlaControllerTest`, `AlertaSlaRepositoryImplTest`, `SlaNotificacoesServiceApplicationTests` | Regras de cálculo de SLA (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`), camada HTTP via MockMvc, persistência real com Testcontainers (PostgreSQL 16) e contexto Spring. |
-| `api-gateway` | `ApiGatewayApplicationTests` | Carregamento do contexto Spring Cloud Gateway WebMVC. |
+| `sla-notificacoes-service` | `AlertaSlaTest`, `ProcessarEventoSlaUseCaseTest`, `AlertaSlaControllerTest`, `AlertaSlaRepositoryImplTest`, `SlaNotificacoesServiceApplicationTests` | Regras de cálculo de SLA, idempotência por `eventId`, camada HTTP via MockMvc, persistência real com Flyway + Testcontainers (PostgreSQL 16) e contexto Spring. |
+| `api-gateway` | `FallbackControllerTest`, `GatewaySecurityTest`, `ApiGatewayApplicationTests` | Fallback `503 ProblemDetail` do Circuit Breaker, proteção OAuth2 JWT (`401` sem token) e contexto Spring Cloud Gateway WebMVC. |
 
 ```bash
 # Execute dentro da pasta de cada serviço (backend/remessas-service, backend/sla-notificacoes-service ou backend/api-gateway)
