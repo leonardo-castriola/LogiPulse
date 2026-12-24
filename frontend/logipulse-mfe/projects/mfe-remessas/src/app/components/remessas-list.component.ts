@@ -198,9 +198,11 @@ export class RemessasListComponent implements OnInit {
     this.carregar();
   }
 
-  carregar(): void {
+  carregar(limparErro = true): void {
     this.carregando.set(true);
-    this.erro.set(null);
+    if (limparErro) {
+      this.erro.set(null);
+    }
 
     this.service.listar().subscribe({
       next: (dados) => {
@@ -241,7 +243,7 @@ export class RemessasListComponent implements OnInit {
       },
       error: (err) => {
         this.erro.set(err?.error?.detail ?? 'Erro ao atualizar status da remessa.');
-        this.carregar();
+        this.carregar(false);
       },
     });
   }
