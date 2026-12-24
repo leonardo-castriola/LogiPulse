@@ -166,6 +166,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/mfe-remessas/src/environments/environment.ts",
+                  "with": "projects/mfe-remessas/src/environments/environment.prod.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -265,6 +271,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/mfe-dashboard-sla/src/environments/environment.ts",
+                  "with": "projects/mfe-dashboard-sla/src/environments/environment.prod.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",

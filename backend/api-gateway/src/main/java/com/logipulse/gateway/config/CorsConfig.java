@@ -1,5 +1,6 @@
 package com.logipulse.gateway.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -11,15 +12,14 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
+    @Value("${logipulse.cors.allowed-origins:http://localhost:4200,http://localhost:4201,http://localhost:4202}")
+    private List<String> allowedOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        config.setAllowedOrigins(List.of(
-            "http://localhost:4200", // mfe-shell
-            "http://localhost:4201", // mfe-remessas
-            "http://localhost:4202"  // mfe-dashboard-sla
-        ));
+        config.setAllowedOrigins(allowedOrigins.stream().map(String::trim).toList());
         config.setAllowedMethods(List.of(
             "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
         ));

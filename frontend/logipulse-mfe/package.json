@@ -9,6 +9,9 @@
     "start:sla": "ng serve mfe-dashboard-sla",
     "start:all": "concurrently -k -n \"SHELL,REMESSAS,SLA\" -c \"blue,green,yellow\" \"npm run start:shell\" \"npm run start:remessas\" \"npm run start:sla\"",
     "build": "ng build",
+    "build:prod:shell": "node scripts/configure-prod.mjs && ng build mfe-shell --configuration production",
+    "build:prod:remessas": "node scripts/configure-prod.mjs && ng build mfe-remessas --configuration production",
+    "build:prod:sla": "node scripts/configure-prod.mjs && ng build mfe-dashboard-sla --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
