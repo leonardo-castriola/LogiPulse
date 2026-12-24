@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 spring:
   application:
@@ -11,14 +11,42 @@ spring:
         webmvc:
           routes:
             - id: remessas-service
-              uri: http://localhost:8081
+              uri: ${REMESSAS_SERVICE_URL:http://localhost:8081}
               predicates:
                 - Path=/api/v1/remessas/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    id: remessasCircuitBreaker
+                    fallbackUri: forward:/fallback/remessas
 
             - id: sla-notificacoes-service
-              uri: http://localhost:8082
+              uri: ${SLA_SERVICE_URL:http://localhost:8082}
               predicates:
                 - Path=/api/v1/alertas-sla/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    id: slaCircuitBreaker
+                    fallbackUri: forward:/fallback/sla
+
+logipulse:
+  security:
+    enabled: ${LOGIPULSE_SECURITY_ENABLED:false}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+    instances:
+      remessasCircuitBreaker:
+        baseConfig: default
+      slaCircuitBreaker:
+        baseConfig: default
 
 management:
   endpoints:
