@@ -257,12 +257,12 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 
 ## 🧪 Testes Automatizados
 
-### Back-end (JUnit 5 + Spring Boot Test)
+### Back-end (JUnit 5 + MockMvc + Testcontainers PostgreSQL)
 
 | Serviço | Suítes de Teste | Escopo |
 | :--- | :--- | :--- |
-| `remessas-service` | `RemessaTest`, `RemessasServiceApplicationTests` | Regras de domínio DDD (`CodigoRastreio`, máquina de estados `StatusRemessa`, transições inválidas) e carregamento do contexto Spring. |
-| `sla-notificacoes-service` | `AlertaSlaTest`, `SlaNotificacoesServiceApplicationTests` | Regras de cálculo de SLA (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`) e carregamento do contexto Spring Boot, JPA e RabbitMQ. |
+| `remessas-service` | `RemessaTest`, `RemessaControllerTest`, `RemessaRepositoryImplTest`, `RemessasServiceApplicationTests` | Regras de domínio DDD, camada HTTP/validação/422 via MockMvc, persistência real com Testcontainers (PostgreSQL 16) e contexto Spring. |
+| `sla-notificacoes-service` | `AlertaSlaTest`, `AlertaSlaControllerTest`, `AlertaSlaRepositoryImplTest`, `SlaNotificacoesServiceApplicationTests` | Regras de cálculo de SLA (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`), camada HTTP via MockMvc, persistência real com Testcontainers (PostgreSQL 16) e contexto Spring. |
 | `api-gateway` | `ApiGatewayApplicationTests` | Carregamento do contexto Spring Cloud Gateway WebMVC. |
 
 ```bash
@@ -271,9 +271,15 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 .\mvnw.cmd clean test    # Windows (PowerShell / CMD)
 ```
 
-*(Os testes de contexto de `remessas-service` e `sla-notificacoes-service` requerem a infraestrutura Docker em execução via `docker compose up -d`.)*
+*(Os testes de persistência usam **Testcontainers** com `postgres:16-alpine` automaticamente; os testes `@SpringBootTest` de contexto requerem `docker compose up -d`.)*
 
-### Front-end (Vitest + Angular TestBed)
+### Front-end (Vitest + Angular TestBed + `HttpTestingController`)
+
+| Projeto | Suítes de Teste | Escopo |
+| :--- | :--- | :--- |
+| `mfe-shell` | `app.spec.ts` | Renderização do Host e marca `LogiPulse`. |
+| `mfe-remessas` | `app.spec.ts`, `remessas-list.component.spec.ts` | Listagem, atualização imediata de status via `PATCH`, exibição de erro `ProblemDetail` (`422`) e tratamento de falhas HTTP. |
+| `mfe-dashboard-sla` | `app.spec.ts`, `dashboard-sla.component.spec.ts` | Cálculo reativo de KPIs (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`), estado vazio e tratamento de falhas HTTP. |
 
 ```bash
 cd frontend/logipulse-mfe
