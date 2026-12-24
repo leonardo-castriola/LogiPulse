@@ -1,5 +1,15 @@
 # LogiPulse — Gestão de Entregas e Monitoramento de SLA
 
+![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot 4.2.1](https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)
+![Native Federation](https://img.shields.io/badge/Microfrontends-Native%20Federation-7C3AED?style=flat-square)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3-FF6600?style=flat-square&logo=rabbitmq&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-Observability-E6522C?style=flat-square&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800?style=flat-square&logo=grafana&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+
 Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo real. Construída com arquitetura distribuída combinando **Microsserviços (Java 25 + Spring Boot 4 + DDD)**, **Microfrontends (Angular 22 + Native Federation)**, mensageria assíncrona (**RabbitMQ**), observabilidade (**Prometheus + Grafana**) e infraestrutura como código (**Docker, Kubernetes e Terraform para Azure**).
 
 ---
@@ -232,6 +242,36 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 - **`mfe-shell` (Host — porta `4200`):** barra de navegação corporativa responsiva **LogiPulse** e carregamento dinâmico de rotas remotas via `@angular-architects/native-federation` (`/remessas` e `/dashboard-sla`).
 - **`mfe-remessas` (Remote 1 — porta `4201`):** listagem, cadastro de remessas e alteração de status via API Gateway (`http://localhost:8080/api/v1/remessas`) com atualização reativa via Angular Signals, exibição de erros `ProblemDetail` e layout responsivo (cards em telas mobile).
 - **`mfe-dashboard-sla` (Remote 2 — porta `4202`):** painel operacional responsivo com KPIs (`NO PRAZO`, `EM RISCO`, `VIOLADO`) e tabela de alertas de SLA alimentada pelos eventos processados via RabbitMQ (`http://localhost:8080/api/v1/alertas-sla`).
+
+---
+
+## 🧪 Testes Automatizados
+
+### Back-end (JUnit 5 + Spring Boot Test)
+
+| Serviço | Suítes de Teste | Escopo |
+| :--- | :--- | :--- |
+| `remessas-service` | `RemessaTest`, `RemessasServiceApplicationTests` | Regras de domínio DDD (`CodigoRastreio`, máquina de estados `StatusRemessa`, transições inválidas) e carregamento do contexto Spring. |
+| `sla-notificacoes-service` | `SlaNotificacoesServiceApplicationTests` | Carregamento do contexto Spring Boot, JPA e configuração RabbitMQ. |
+| `api-gateway` | `ApiGatewayApplicationTests` | Carregamento do contexto Spring Cloud Gateway WebMVC. |
+
+```bash
+# Execute dentro da pasta de cada serviço (backend/remessas-service, backend/sla-notificacoes-service ou backend/api-gateway)
+./mvnw clean test        # Linux / macOS
+.\mvnw.cmd clean test    # Windows (PowerShell / CMD)
+```
+
+*(Os testes de contexto de `remessas-service` e `sla-notificacoes-service` requerem a infraestrutura Docker em execução via `docker compose up -d`.)*
+
+### Front-end (Vitest + Angular TestBed)
+
+```bash
+cd frontend/logipulse-mfe
+
+npx ng test mfe-shell --watch=false
+npx ng test mfe-remessas --watch=false
+npx ng test mfe-dashboard-sla --watch=false
+```
 
 ---
 
