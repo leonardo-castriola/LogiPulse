@@ -1,0 +1,25 @@
+# Multi-stage Dockerfile reutilizável para os microsserviços Spring Boot (Java 25)
+# Exemplo de build na raiz do monorepo:
+#   docker build -f infra/docker/Dockerfile.backend --build-arg SERVICE_DIR=backend/remessas-service -t logipulse/remessas-service:latest .
+
+FROM eclipse-temurin:25-jdk-alpine AS build
+ARG SERVICE_DIR=backend/remessas-service
+WORKDIR /workspace
+
+COPY ${SERVICE_DIR}/.mvn .mvn
+COPY ${SERVICE_DIR}/mvnw ${SERVICE_DIR}/pom.xml ./
+RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+
+COPY ${SERVICE_DIR}/src src
+RUN ./mvnw package -DskipTests -B
+
+FROM eclipse-temurin:25-jre-alpine AS runtime
+WORKDIR /app
+
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring:spring
+
+COPY --from=build /workspace/target/*.jar app.jar
+
+EXPOSE 8080 8081 8082
+ENTRYPOINT ["java", "-jar", "app.jar"]

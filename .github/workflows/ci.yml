@@ -1,0 +1,72 @@
+name: LogiPulse CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-api-gateway:
+    name: Backend — api-gateway
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/api-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: chmod +x mvnw && ./mvnw clean test
+
+  backend-remessas-service:
+    name: Backend — remessas-service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/remessas-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: chmod +x mvnw && ./mvnw clean test -Dtest=RemessaTest
+
+  backend-sla-notificacoes-service:
+    name: Backend — sla-notificacoes-service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/sla-notificacoes-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: chmod +x mvnw && ./mvnw clean test -Dtest=AlertaSlaTest
+
+  frontend-mfe:
+    name: Frontend — Angular MFEs
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/logipulse-mfe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/logipulse-mfe/package-lock.json
+      - run: npm ci
+      - run: npx ng test mfe-shell --watch=false
+      - run: npx ng test mfe-remessas --watch=false
+      - run: npx ng test mfe-dashboard-sla --watch=false
+      - run: npx ng build mfe-remessas && npx ng build mfe-dashboard-sla && npx ng build mfe-shell
