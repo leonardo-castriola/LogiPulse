@@ -13,6 +13,7 @@ export interface Remessa {
   transportadora: string;
   status: StatusRemessa;
   prazoLimite: string;
+  atrasada?: boolean;
   criadaEm?: string;
   atualizadaEm?: string;
 }

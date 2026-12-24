@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CriarRemessaRequest, Remessa, StatusRemessa } from '../models/remessa.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class RemessaService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api/v1/remessas';
+  private readonly baseUrl = `${environment.apiUrl}/remessas`;
 
   listar(): Observable<Remessa[]> {
     return this.http.get<Remessa[]>(this.baseUrl);
