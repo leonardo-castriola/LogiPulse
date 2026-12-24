@@ -12,6 +12,11 @@ if (apiGatewayUrl) {
     writeFileSync(target, envContent, 'utf8');
     console.log(`[configure-prod] Updated ${target} -> ${apiGatewayUrl}/api/v1`);
   }
+
+  const shellEnvContent = `export const environment = {\n  production: true,\n  apiGatewayUrl: '${apiGatewayUrl}',\n};\n`;
+  const shellTarget = resolve('projects', 'mfe-shell', 'src', 'environments', 'environment.prod.ts');
+  writeFileSync(shellTarget, shellEnvContent, 'utf8');
+  console.log(`[configure-prod] Updated ${shellTarget} -> ${apiGatewayUrl}`);
 }
 
 if (mfeRemessasUrl && mfeDashboardSlaUrl) {

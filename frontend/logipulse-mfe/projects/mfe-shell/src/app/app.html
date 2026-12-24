@@ -6,14 +6,28 @@
       <span class="brand-sub">Gestão de Entregas &amp; SLA</span>
     </div>
 
-    <nav class="shell-nav" aria-label="Navegação principal">
-      <a routerLink="/remessas" routerLinkActive="active" class="nav-link">
-        Remessas
-      </a>
-      <a routerLink="/dashboard-sla" routerLinkActive="active" class="nav-link">
-        Dashboard SLA
-      </a>
-    </nav>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="status-pill"
+        [class]="'status-pill ' + systemStatus()"
+        [attr.aria-live]="'polite'"
+        [attr.title]="systemStatus() === 'offline' ? 'Clique para tentar novamente' : statusLabel()"
+        (click)="tentarNovamente()"
+      >
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text">{{ statusLabel() }}</span>
+      </button>
+
+      <nav class="shell-nav" aria-label="Navegação principal">
+        <a routerLink="/remessas" routerLinkActive="active" class="nav-link">
+          Remessas
+        </a>
+        <a routerLink="/dashboard-sla" routerLinkActive="active" class="nav-link">
+          Dashboard SLA
+        </a>
+      </nav>
+    </div>
   </header>
 
   <main class="shell-content">

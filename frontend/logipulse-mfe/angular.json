@@ -67,6 +67,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "projects/mfe-shell/src/environments/environment.ts",
+                  "with": "projects/mfe-shell/src/environments/environment.prod.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",
