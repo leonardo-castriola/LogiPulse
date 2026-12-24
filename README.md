@@ -1,6 +1,6 @@
 # LogiPulse — Gestão de Entregas e Monitoramento de SLA
 
-Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo real. Construída com arquitetura distribuída combinando **Microsserviços (Java 25 + Spring Boot + DDD)**, **Microfrontends (Angular)**, mensageria assíncrona (**RabbitMQ**), observabilidade (**Prometheus + Grafana**) e infraestrutura como código (**Docker, Kubernetes e Terraform para Azure**).
+Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo real. Construída com arquitetura distribuída combinando **Microsserviços (Java 25 + Spring Boot 4 + DDD)**, **Microfrontends (Angular 22 + Native Federation)**, mensageria assíncrona (**RabbitMQ**), observabilidade (**Prometheus + Grafana**) e infraestrutura como código (**Docker, Kubernetes e Terraform para Azure**).
 
 ---
 
@@ -8,9 +8,9 @@ Plataforma corporativa de gestão logística e acompanhamento de SLA em tempo re
 
 O **LogiPulse** resolve o acompanhamento do ciclo de vida de remessas desde o despacho até a entrega final:
 
-- **Cadastro e ciclo de vida de remessas:** transições de status validadas por regras de domínio (`Criada` → `Coletada` → `Em Trânsito` → `Entregue` / `Atrasada`).
+- **Cadastro e ciclo de vida de remessas:** transições de status validadas por regras de domínio (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`).
 - **Cálculo assíncrono de SLA e alertas:** eventos publicados via RabbitMQ avaliam se a entrega está **no prazo**, **em risco de atraso** ou **violada**.
-- **Painel operacional:** indicadores consolidados e alertas críticos em um microfrontend independente.
+- **Painel operacional:** indicadores consolidados (KPIs) e alertas críticos em um microfrontend independente.
 - **Observabilidade técnica:** métricas de latência, taxa de erros HTTP, saúde da JVM e consumo de filas em tempo real.
 
 ---
@@ -19,26 +19,40 @@ O **LogiPulse** resolve o acompanhamento do ciclo de vida de remessas desde o de
 
 ```mermaid
 flowchart LR
-    User(["Usuário"]) --> Shell["mfe-shell<br/>Angular Host"]
-    Shell --> MfeRem["mfe-remessas<br/>Remote 1"]
-    Shell --> MfeDash["mfe-dashboard-sla<br/>Remote 2"]
+    User(["Usuário"]) --> Shell["mfe-shell<br/>Angular Host · 4200"]
+    Shell --> MfeRem["mfe-remessas<br/>Remote 1 · 4201"]
+    Shell --> MfeDash["mfe-dashboard-sla<br/>Remote 2 · 4202"]
 
-    MfeRem --> GW["api-gateway<br/>Spring Cloud Gateway"]
+    MfeRem --> GW["api-gateway<br/>Spring Cloud Gateway · 8080"]
     MfeDash --> GW
 
-    GW --> RemSvc["remessas-service<br/>Java 25 · Spring Boot · DDD"]
-    GW --> SlaSvc["sla-notificacoes-service<br/>Java 25 · Spring Boot"]
+    GW --> RemSvc["remessas-service<br/>Java 25 · Spring Boot · 8081"]
+    GW --> SlaSvc["sla-notificacoes-service<br/>Java 25 · Spring Boot · 8082"]
 
-    RemSvc --> DbRem[("PostgreSQL<br/>remessas")]
-    SlaSvc --> DbSla[("PostgreSQL<br/>sla")]
-    RemSvc -->|Eventos| MQ(("RabbitMQ"))
+    RemSvc --> DbRem[("PostgreSQL<br/>logipulse_remessas")]
+    SlaSvc --> DbSla[("PostgreSQL<br/>logipulse_sla")]
+    RemSvc -->|StatusRemessaAlteradoEvent| MQ(("RabbitMQ"))
     MQ --> SlaSvc
 
-    GW -. "/actuator/prometheus" .-> Prom["Prometheus"]
+    GW -. "/actuator/prometheus" .-> Prom["Prometheus · 9090"]
     RemSvc -. "/actuator/prometheus" .-> Prom
     SlaSvc -. "/actuator/prometheus" .-> Prom
-    Prom --> Graf["Grafana"]
+    Prom --> Graf["Grafana · 3000"]
 ```
+
+### Componentes
+
+| Camada | Serviço | Porta | Responsabilidade |
+| :--- | :--- | :---: | :--- |
+| **Gateway** | `api-gateway` | `8080` | Roteamento centralizado (Spring Cloud Gateway WebMVC) e CORS global para os microfrontends. |
+| **Back-end** | `remessas-service` | `8081` | Gestão de remessas (DDD), validação de transições de status e publicação de eventos no RabbitMQ. |
+| **Back-end** | `sla-notificacoes-service` | `8082` | Consumo de `StatusRemessaAlteradoEvent`, cálculo de SLA (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`) e persistência de alertas. |
+| **Front-end** | `mfe-shell` | `4200` | Aplicação Host com barra de navegação responsiva e carregamento dinâmico dos remotes via Native Federation. |
+| **Front-end** | `mfe-remessas` | `4201` | Gestão de remessas (listagem, cadastro e avanço de status) usando Angular Signals e `HttpClient`. |
+| **Front-end** | `mfe-dashboard-sla` | `4202` | Dashboard de KPIs e tabela de alertas de SLA calculados em tempo real com Signals (`computed`). |
+| **Mensageria** | `rabbitmq` | `5672` / `15672` | Broker de eventos assíncronos entre `remessas-service` e `sla-notificacoes-service`. |
+| **Dados** | `postgres-remessas` / `postgres-sla` | `5433` / `5434` | Bancos PostgreSQL 16 isolados por microsserviço (`logipulse_remessas` e `logipulse_sla`). |
+| **Observabilidade** | `prometheus` / `grafana` | `9090` / `3000` | Coleta de métricas (`/actuator/prometheus`) dos 3 serviços back-end e visualização em dashboards. |
 
 ---
 
@@ -70,8 +84,8 @@ LogiPulse/
 
 ## 🛠️ Stack Tecnológica
 
-- **Back-end:** Java 25, Spring Boot 4, Spring Cloud Gateway, Spring Data JPA, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5.
-- **Front-end:** Angular 22, TypeScript, Signals, Microfrontends (`@angular-architects/native-federation`), Vitest.
+- **Back-end:** Java 25, Spring Boot 4.2.1, Spring Cloud Gateway (Server WebMVC), Spring Data JPA, Spring Boot Actuator + Micrometer, Springdoc OpenAPI (Swagger UI), Domain-Driven Design (DDD), JUnit 5.
+- **Front-end:** Angular 22 (Standalone Components e Signals), TypeScript, SCSS, Microfrontends (`@angular-architects/native-federation`), Concurrently, Vitest.
 - **Mensageria & Dados:** RabbitMQ, PostgreSQL 16 (padrão *database per service*).
 - **Observabilidade:** Prometheus e Grafana (com datasource pré-provisionado).
 - **DevOps & Cloud:** Docker, Docker Compose, Kubernetes, Terraform (Azure), GitHub Actions (CI/CD).
@@ -80,54 +94,70 @@ LogiPulse/
 
 ## 🚀 Como executar localmente
 
-### 1. Subir a infraestrutura
+### Pré-requisitos
 
-**Pré-requisito:** Docker Desktop em execução.
+- **Docker** e **Docker Compose** (Docker Desktop em execução)
+- **Java 25** (os serviços incluem Maven Wrapper)
+- **Node.js** (LTS) e **npm**
+
+### 1. Subir a infraestrutura (Docker)
+
+Na raiz do projeto (`LogiPulse/`):
 
 ```bash
 docker compose up -d
 docker compose ps
 ```
 
-### 2. Executar e testar os microsserviços
+Verifique o Prometheus em `http://localhost:9090/targets` — os alvos `api-gateway`, `remessas-service` e `sla-notificacoes-service` ficarão **`UP`** assim que os serviços back-end forem iniciados.
 
-**Pré-requisito:** Java 25 instalado (os serviços incluem Maven Wrapper).
+### 2. Executar e testar os microsserviços Back-end
+
+Abra 3 terminais (um para cada serviço):
 
 ```bash
-# api-gateway (porta 8080 — ponto único de entrada)
-cd backend/api-gateway
-./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
-./mvnw clean test        # Windows: .\mvnw.cmd clean test
-
-# remessas-service (porta 8081)
+# Terminal 1 — remessas-service (porta 8081)
 cd backend/remessas-service
 ./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
 ./mvnw clean test        # Windows: .\mvnw.cmd clean test
 
-# sla-notificacoes-service (porta 8082)
+# Terminal 2 — sla-notificacoes-service (porta 8082)
 cd backend/sla-notificacoes-service
+./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
+./mvnw clean test        # Windows: .\mvnw.cmd clean test
+
+# Terminal 3 — api-gateway (porta 8080 — ponto único de entrada)
+cd backend/api-gateway
 ./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
 ./mvnw clean test        # Windows: .\mvnw.cmd clean test
 ```
 
-### 3. Executar os microfrontends (Angular Native Federation)
+#### Teste rápido dos endpoints via Gateway
+- `GET http://localhost:8080/api/v1/remessas`
+- `GET http://localhost:8080/api/v1/alertas-sla`
+- `GET http://localhost:8080/actuator/health`
+- `GET http://localhost:8080/actuator/mappings`
 
-**Pré-requisito:** Node.js e npm instalados.
+### 3. Executar os Microfrontends (Angular + Native Federation)
+
+Dentro de `frontend/logipulse-mfe/`, instale as dependências (apenas na primeira vez) e suba os 3 microfrontends de uma só vez:
 
 ```bash
 cd frontend/logipulse-mfe
 npm install
-
-# Abra 3 terminais dentro de frontend/logipulse-mfe/:
-npx ng serve mfe-remessas       # http://localhost:4201
-npx ng serve mfe-dashboard-sla  # http://localhost:4202
-npx ng serve mfe-shell          # http://localhost:4200 (acesse por aqui)
+npm run start:all
 ```
+
+*(Para encerrar os 3 servidores juntos, pressione `Ctrl + C`. Também é possível subir individualmente com `npm run start:shell`, `npm run start:remessas` e `npm run start:sla`.)*
+
+Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
+- `/remessas` → Gestão de Remessas (`mfe-remessas`)
+- `/dashboard-sla` → Dashboard de SLA & Alertas (`mfe-dashboard-sla`)
 
 ### Serviços disponíveis localmente
 
 | Serviço | Endereço / Porta | Credenciais padrão (dev) |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `mfe-shell` (Aplicação Web — Host) | http://localhost:4200 | — |
 | `mfe-remessas` (Remote 1) | http://localhost:4201 | — |
 | `mfe-dashboard-sla` (Remote 2) | http://localhost:4202 | — |
@@ -144,6 +174,16 @@ npx ng serve mfe-shell          # http://localhost:4200 (acesse por aqui)
 | Grafana | http://localhost:3000 | `admin` / `admin_dev_password` |
 | PostgreSQL (Remessas) | `localhost:5433` (`logipulse_remessas`) | `logipulse` / `logipulse_dev_password` |
 | PostgreSQL (SLA) | `localhost:5434` (`logipulse_sla`) | `logipulse` / `logipulse_dev_password` |
+
+---
+
+## 🔄 Fluxo de Teste End-to-End
+
+1. Acesse **`http://localhost:4200`** (redireciona automaticamente para `/remessas`).
+2. Cadastre uma nova remessa (ex.: `LP-RJ2026B`) ou altere o status de uma remessa existente no seletor **Avançar Status**.
+3. O `remessas-service` valida a transição de domínio, persiste em `logipulse_remessas` e publica `StatusRemessaAlteradoEvent` no **RabbitMQ**.
+4. O `sla-notificacoes-service` consome o evento da fila `sla.status-remessa-alterado.queue`, calcula o status de SLA (`NO_PRAZO`, `EM_RISCO` ou `VIOLADO`) e grava o alerta em `logipulse_sla`.
+5. Clique em **Dashboard SLA** na barra superior para visualizar os KPIs atualizados e o novo alerta na tabela.
 
 ---
 
@@ -168,7 +208,7 @@ npx ng serve mfe-shell          # http://localhost:4200 (acesse por aqui)
 #### Endpoints REST (`/api/v1/remessas`)
 
 | Método | Rota | Descrição |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `POST` | `/api/v1/remessas` | Cria uma nova remessa |
 | `GET` | `/api/v1/remessas` | Lista todas as remessas |
 | `GET` | `/api/v1/remessas/{id}` | Busca uma remessa por UUID |
@@ -184,14 +224,14 @@ npx ng serve mfe-shell          # http://localhost:4200 (acesse por aqui)
 #### Endpoints REST (`/api/v1/alertas-sla`)
 
 | Método | Rota | Descrição |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `GET` | `/api/v1/alertas-sla` | Lista todos os alertas de SLA gerados |
 
 ### Microfrontends (`frontend/logipulse-mfe`)
 
-- **`mfe-shell` (Host — porta `4200`):** barra de navegação corporativa LogiPulse e carregamento dinâmico de rotas remotas via `@angular-architects/native-federation` (`/remessas` e `/dashboard-sla`).
-- **`mfe-remessas` (Remote 1 — porta `4201`):** listagem, cadastro de remessas e alteração de status via API Gateway (`http://localhost:8080/api/v1/remessas`) com estado reativo via Angular Signals e exibição de erros de domínio (`ProblemDetail`).
-- **`mfe-dashboard-sla` (Remote 2 — porta `4202`):** painel operacional com KPIs (`NO PRAZO`, `EM RISCO`, `VIOLADO`) e tabela de alertas de SLA alimentada pelos eventos processados via RabbitMQ (`http://localhost:8080/api/v1/alertas-sla`).
+- **`mfe-shell` (Host — porta `4200`):** barra de navegação corporativa responsiva **LogiPulse** e carregamento dinâmico de rotas remotas via `@angular-architects/native-federation` (`/remessas` e `/dashboard-sla`).
+- **`mfe-remessas` (Remote 1 — porta `4201`):** listagem, cadastro de remessas e alteração de status via API Gateway (`http://localhost:8080/api/v1/remessas`) com atualização reativa via Angular Signals, exibição de erros `ProblemDetail` e layout responsivo (cards em telas mobile).
+- **`mfe-dashboard-sla` (Remote 2 — porta `4202`):** painel operacional responsivo com KPIs (`NO PRAZO`, `EM RISCO`, `VIOLADO`) e tabela de alertas de SLA alimentada pelos eventos processados via RabbitMQ (`http://localhost:8080/api/v1/alertas-sla`).
 
 ---
 
