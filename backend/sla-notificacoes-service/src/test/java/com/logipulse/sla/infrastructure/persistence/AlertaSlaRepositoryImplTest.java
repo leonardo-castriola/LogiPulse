@@ -48,7 +48,9 @@ class AlertaSlaRepositoryImplTest {
 
         AlertaSla salvo = repository.salvar(alerta);
         assertNotNull(salvo.getId());
+        assertNotNull(salvo.getEventId());
         assertEquals(StatusSla.VIOLADO, salvo.getStatusSla());
+        assertEquals(salvo.getId(), repository.buscarPorEventId(salvo.getEventId()).orElseThrow().getId());
 
         List<AlertaSla> todos = repository.listarTodos();
         assertEquals(1, todos.size());

@@ -5,6 +5,8 @@ import com.logipulse.sla.domain.repository.AlertaSlaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public class AlertaSlaRepositoryImpl implements AlertaSlaRepository {
@@ -19,6 +21,7 @@ public class AlertaSlaRepositoryImpl implements AlertaSlaRepository {
     public AlertaSla salvar(AlertaSla alerta) {
         AlertaSlaEntity entity = new AlertaSlaEntity(
             alerta.getId(),
+            alerta.getEventId(),
             alerta.getRemessaId(),
             alerta.getCodigoRastreio(),
             alerta.getStatusRemessa(),
@@ -27,27 +30,26 @@ public class AlertaSlaRepositoryImpl implements AlertaSlaRepository {
             alerta.getPrazoLimite(),
             alerta.getAvaliadoEm()
         );
-        AlertaSlaEntity salvo = jpaRepository.save(entity);
-        return new AlertaSla(
-            salvo.getId(),
-            salvo.getRemessaId(),
-            salvo.getCodigoRastreio(),
-            salvo.getStatusRemessa(),
-            salvo.getStatusSla(),
-            salvo.getMensagem(),
-            salvo.getPrazoLimite(),
-            salvo.getAvaliadoEm()
-        );
+        return toDomain(jpaRepository.save(entity));
+    }
+
+    @Override
+    public Optional<AlertaSla> buscarPorEventId(UUID eventId) {
+        return jpaRepository.findByEventId(eventId).map(this::toDomain);
     }
 
     @Override
     public List<AlertaSla> listarTodos() {
         return jpaRepository.findAll().stream()
-            .map(e -> new AlertaSla(
-                e.getId(), e.getRemessaId(), e.getCodigoRastreio(),
-                e.getStatusRemessa(), e.getStatusSla(), e.getMensagem(),
-                e.getPrazoLimite(), e.getAvaliadoEm()
-            ))
+            .map(this::toDomain)
             .toList();
+    }
+
+    private AlertaSla toDomain(AlertaSlaEntity e) {
+        return new AlertaSla(
+            e.getId(), e.getEventId(), e.getRemessaId(), e.getCodigoRastreio(),
+            e.getStatusRemessa(), e.getStatusSla(), e.getMensagem(),
+            e.getPrazoLimite(), e.getAvaliadoEm()
+        );
     }
 }

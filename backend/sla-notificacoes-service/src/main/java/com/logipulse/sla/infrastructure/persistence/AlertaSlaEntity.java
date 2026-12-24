@@ -13,6 +13,9 @@ public class AlertaSlaEntity {
     @Id
     private UUID id;
 
+    @Column(name = "event_id", unique = true)
+    private UUID eventId;
+
     @Column(name = "remessa_id", nullable = false)
     private UUID remessaId;
 
@@ -38,10 +41,11 @@ public class AlertaSlaEntity {
     protected AlertaSlaEntity() {}
 
     public AlertaSlaEntity(
-        UUID id, UUID remessaId, String codigoRastreio, String statusRemessa,
+        UUID id, UUID eventId, UUID remessaId, String codigoRastreio, String statusRemessa,
         StatusSla statusSla, String mensagem, Instant prazoLimite, Instant avaliadoEm
     ) {
         this.id = id;
+        this.eventId = eventId;
         this.remessaId = remessaId;
         this.codigoRastreio = codigoRastreio;
         this.statusRemessa = statusRemessa;
@@ -52,6 +56,7 @@ public class AlertaSlaEntity {
     }
 
     public UUID getId() { return id; }
+    public UUID getEventId() { return eventId; }
     public UUID getRemessaId() { return remessaId; }
     public String getCodigoRastreio() { return codigoRastreio; }
     public String getStatusRemessa() { return statusRemessa; }

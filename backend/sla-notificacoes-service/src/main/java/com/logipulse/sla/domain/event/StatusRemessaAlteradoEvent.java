@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record StatusRemessaAlteradoEvent(
+    UUID eventId,
     UUID remessaId,
     String codigoRastreio,
     String statusAnterior,

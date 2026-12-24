@@ -7,6 +7,7 @@ import java.util.UUID;
 public class AlertaSla {
 
     private final UUID id;
+    private final UUID eventId;
     private final UUID remessaId;
     private final String codigoRastreio;
     private final String statusRemessa;
@@ -17,6 +18,7 @@ public class AlertaSla {
 
     public AlertaSla(
         UUID id,
+        UUID eventId,
         UUID remessaId,
         String codigoRastreio,
         String statusRemessa,
@@ -26,6 +28,7 @@ public class AlertaSla {
         Instant avaliadoEm
     ) {
         this.id = id;
+        this.eventId = eventId;
         this.remessaId = remessaId;
         this.codigoRastreio = codigoRastreio;
         this.statusRemessa = statusRemessa;
@@ -36,6 +39,17 @@ public class AlertaSla {
     }
 
     public static AlertaSla avaliar(
+        UUID remessaId,
+        String codigoRastreio,
+        String novoStatus,
+        Instant prazoLimite,
+        Instant ocorridoEm
+    ) {
+        return avaliar(UUID.randomUUID(), remessaId, codigoRastreio, novoStatus, prazoLimite, ocorridoEm);
+    }
+
+    public static AlertaSla avaliar(
+        UUID eventId,
         UUID remessaId,
         String codigoRastreio,
         String novoStatus,
@@ -59,6 +73,7 @@ public class AlertaSla {
 
         return new AlertaSla(
             UUID.randomUUID(),
+            eventId != null ? eventId : UUID.randomUUID(),
             remessaId,
             codigoRastreio,
             novoStatus,
@@ -70,6 +85,7 @@ public class AlertaSla {
     }
 
     public UUID getId() { return id; }
+    public UUID getEventId() { return eventId; }
     public UUID getRemessaId() { return remessaId; }
     public String getCodigoRastreio() { return codigoRastreio; }
     public String getStatusRemessa() { return statusRemessa; }
