@@ -210,9 +210,9 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 ### `remessas-service`
 
 - **Domínio (DDD):** entidade `Remessa`, value object `CodigoRastreio`, máquina de estados `StatusRemessa` (`CRIADA` → `COLETADA` → `EM_TRANSITO` / `ATRASADA` → `ENTREGUE`), evento `StatusRemessaAlteradoEvent`, porta `EventPublisher`, exceção `TransicaoStatusInvalidaException` e contrato `RemessaRepository`.
-- **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` (com publicação de evento ao alterar status) e DTOs validados (`Jakarta Validation`).
-- **Mensageria (RabbitMQ):** `RabbitMQConfig` e `RabbitMQEventPublisher` publicando `StatusRemessaAlteradoEvent` em JSON na exchange `logipulse.remessas.exchange` (`TopicExchange`), routing key `remessa.status.alterado` e fila `sla.status-remessa-alterado.queue`.
-- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL (`RemessaEntity`, `RemessaPersistenceMapper`, `RemessaRepositoryImpl`) e tratamento global de erros com RFC 7807 (`ProblemDetail`).
+- **Aplicação:** casos de uso `CriarRemessaUseCase` e `AtualizarStatusRemessaUseCase` (`@Transactional`, com publicação de evento somente após o *commit* no banco) e DTOs validados (`Jakarta Validation`), incluindo o indicador `atrasada` em `RemessaResponse`.
+- **Mensageria (RabbitMQ):** `RabbitMQConfig` e `RabbitMQEventPublisher` publicando `StatusRemessaAlteradoEvent` em JSON na exchange `logipulse.remessas.exchange` (`TopicExchange`), routing key `remessa.status.alterado`, fila `sla.status-remessa-alterado.queue` e **DLQ** (`logipulse.remessas.dlx` → `sla.status-remessa-alterado.dlq`).
+- **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL (`RemessaEntity`, `RemessaPersistenceMapper`, `RemessaRepositoryImpl`) e tratamento global de erros com RFC 7807 (`ProblemDetail`, incluindo `400` com erros por campo e `422 Unprocessable Content`).
 - **Testes:** testes unitários das regras de domínio (`RemessaTest`) e teste de inicialização de contexto Spring Boot (`RemessasServiceApplicationTests`).
 
 #### Endpoints REST (`/api/v1/remessas`)
@@ -222,14 +222,16 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 | `POST` | `/api/v1/remessas` | Cria uma nova remessa |
 | `GET` | `/api/v1/remessas` | Lista todas as remessas |
 | `GET` | `/api/v1/remessas/{id}` | Busca uma remessa por UUID |
+| `GET` | `/api/v1/remessas/rastreio/{codigo}` | Busca uma remessa pelo código de rastreio (`LP-XXXXXX`) |
 | `PATCH` | `/api/v1/remessas/{id}/status` | Atualiza o status validando as transições de domínio |
 
 ### `sla-notificacoes-service`
 
 - **Domínio:** entidade `AlertaSla`, enum `StatusSla` (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`), evento `StatusRemessaAlteradoEvent` e contrato `AlertaSlaRepository`.
 - **Aplicação:** caso de uso `ProcessarEventoSlaUseCase` para avaliação de SLA e geração de alertas a partir das mudanças de status.
-- **Mensageria (RabbitMQ):** `StatusRemessaConsumer` (`@RabbitListener`) consumindo `sla.status-remessa-alterado.queue` com desserialização JSON (`RabbitMQConfig`).
+- **Mensageria (RabbitMQ):** `StatusRemessaConsumer` (`@RabbitListener`) consumindo `sla.status-remessa-alterado.queue` (com **DLQ** `sla.status-remessa-alterado.dlq`) e desserialização JSON (`RabbitMQConfig`).
 - **Infraestrutura:** persistência com Spring Data JPA + PostgreSQL dedicado (`logipulse_sla`), Actuator + Prometheus e Swagger UI.
+- **Testes:** testes unitários das regras de avaliação de SLA (`AlertaSlaTest`) e teste de contexto Spring Boot (`SlaNotificacoesServiceApplicationTests`).
 
 #### Endpoints REST (`/api/v1/alertas-sla`)
 
@@ -240,8 +242,16 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 ### Microfrontends (`frontend/logipulse-mfe`)
 
 - **`mfe-shell` (Host — porta `4200`):** barra de navegação corporativa responsiva **LogiPulse** e carregamento dinâmico de rotas remotas via `@angular-architects/native-federation` (`/remessas` e `/dashboard-sla`).
-- **`mfe-remessas` (Remote 1 — porta `4201`):** listagem, cadastro de remessas e alteração de status via API Gateway (`http://localhost:8080/api/v1/remessas`) com atualização reativa via Angular Signals, exibição de erros `ProblemDetail` e layout responsivo (cards em telas mobile).
-- **`mfe-dashboard-sla` (Remote 2 — porta `4202`):** painel operacional responsivo com KPIs (`NO PRAZO`, `EM RISCO`, `VIOLADO`) e tabela de alertas de SLA alimentada pelos eventos processados via RabbitMQ (`http://localhost:8080/api/v1/alertas-sla`).
+- **`mfe-remessas` (Remote 1 — porta `4201`):** listagem, cadastro de remessas e alteração de status via API Gateway (`environment.ts`) com atualização reativa via Angular Signals, exibição de erros `ProblemDetail` e layout responsivo (cards em telas mobile).
+- **`mfe-dashboard-sla` (Remote 2 — porta `4202`):** painel operacional responsivo com KPIs (`NO PRAZO`, `EM RISCO`, `VIOLADO`) e tabela de alertas de SLA alimentada pelos eventos processados via RabbitMQ (`environment.ts`).
+
+### DevOps, Observabilidade & Cloud (`infra/` e `.github/`)
+
+- **CI/CD (`.github/workflows/ci.yml`):** pipeline GitHub Actions rodando testes Maven (Java 25) dos 3 microsserviços e testes/build Angular (Node 22) dos 3 microfrontends.
+- **Docker (`infra/docker/`):** Dockerfiles multi-stage reutilizáveis (`Dockerfile.backend` com Java 25 Temurin e `Dockerfile.frontend` com Node 22 + Nginx).
+- **Observabilidade (`infra/observability/`):** Prometheus configurado para os 3 serviços e dashboard Grafana pré-provisionado (`logipulse-overview.json` com status `UP`, req/s, latência p95 e JVM Heap).
+- **Kubernetes (`infra/k8s/`):** namespace `logipulse`, Deployments com probes `/actuator/health` e Services para `api-gateway`, `remessas-service` e `sla-notificacoes-service`.
+- **Terraform Azure (`infra/terraform-azure/`):** provisionamento declarativo de Resource Group, ACR, AKS e Azure Database for PostgreSQL Flexible Server (`logipulse_remessas` e `logipulse_sla`).
 
 ---
 
@@ -252,7 +262,7 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 | Serviço | Suítes de Teste | Escopo |
 | :--- | :--- | :--- |
 | `remessas-service` | `RemessaTest`, `RemessasServiceApplicationTests` | Regras de domínio DDD (`CodigoRastreio`, máquina de estados `StatusRemessa`, transições inválidas) e carregamento do contexto Spring. |
-| `sla-notificacoes-service` | `SlaNotificacoesServiceApplicationTests` | Carregamento do contexto Spring Boot, JPA e configuração RabbitMQ. |
+| `sla-notificacoes-service` | `AlertaSlaTest`, `SlaNotificacoesServiceApplicationTests` | Regras de cálculo de SLA (`NO_PRAZO`, `EM_RISCO`, `VIOLADO`) e carregamento do contexto Spring Boot, JPA e RabbitMQ. |
 | `api-gateway` | `ApiGatewayApplicationTests` | Carregamento do contexto Spring Cloud Gateway WebMVC. |
 
 ```bash
