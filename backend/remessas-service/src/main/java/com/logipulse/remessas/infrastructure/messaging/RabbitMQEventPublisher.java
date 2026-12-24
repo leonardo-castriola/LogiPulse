@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Component
 public class RabbitMQEventPublisher implements EventPublisher {
@@ -21,6 +23,19 @@ public class RabbitMQEventPublisher implements EventPublisher {
 
     @Override
     public void publicarStatusAlterado(StatusRemessaAlteradoEvent evento) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    enviar(evento);
+                }
+            });
+        } else {
+            enviar(evento);
+        }
+    }
+
+    private void enviar(StatusRemessaAlteradoEvent evento) {
         rabbitTemplate.convertAndSend(
             RabbitMQConfig.EXCHANGE_REMESSAS,
             RabbitMQConfig.ROUTING_KEY_STATUS_ALTERADO,

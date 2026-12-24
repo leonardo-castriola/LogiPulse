@@ -6,6 +6,7 @@ import com.logipulse.remessas.domain.event.StatusRemessaAlteradoEvent;
 import com.logipulse.remessas.domain.model.Remessa;
 import com.logipulse.remessas.domain.model.StatusRemessa;
 import com.logipulse.remessas.domain.repository.RemessaRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -20,6 +21,7 @@ public class AtualizarStatusRemessaUseCase {
         this.eventPublisher = eventPublisher;
     }
 
+    @Transactional
     public RemessaResponse executar(UUID remessaId, StatusRemessa novoStatus) {
         Remessa remessa = remessaRepository.buscarPorId(remessaId)
             .orElseThrow(() -> new NoSuchElementException("Remessa não encontrada: " + remessaId));

@@ -6,6 +6,7 @@ import com.logipulse.remessas.application.dto.RemessaResponse;
 import com.logipulse.remessas.application.usecase.AtualizarStatusRemessaUseCase;
 import com.logipulse.remessas.application.usecase.CriarRemessaUseCase;
 import com.logipulse.remessas.domain.repository.RemessaRepository;
+import com.logipulse.remessas.domain.valueobject.CodigoRastreio;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +53,15 @@ public class RemessaController {
             .map(RemessaResponse::fromDomain)
             .map(ResponseEntity::ok)
             .orElseThrow(() -> new NoSuchElementException("Remessa não encontrada: " + id));
+    }
+
+    @GetMapping("/rastreio/{codigo}")
+    public ResponseEntity<RemessaResponse> buscarPorCodigo(@PathVariable String codigo) {
+        CodigoRastreio codigoRastreio = new CodigoRastreio(codigo);
+        return remessaRepository.buscarPorCodigo(codigoRastreio)
+            .map(RemessaResponse::fromDomain)
+            .map(ResponseEntity::ok)
+            .orElseThrow(() -> new NoSuchElementException("Remessa não encontrada para o código: " + codigoRastreio.valor()));
     }
 
     @PatchMapping("/{id}/status")

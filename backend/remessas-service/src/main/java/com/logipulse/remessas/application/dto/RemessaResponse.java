@@ -14,6 +14,7 @@ public record RemessaResponse(
     String transportadora,
     StatusRemessa status,
     Instant prazoLimite,
+    boolean atrasada,
     Instant criadaEm,
     Instant atualizadaEm
 ) {
@@ -26,6 +27,7 @@ public record RemessaResponse(
             remessa.getTransportadora(),
             remessa.getStatus(),
             remessa.getPrazoLimite(),
+            remessa.estaAtrasada(Instant.now()),
             remessa.getCriadaEm(),
             remessa.getAtualizadaEm()
         );
