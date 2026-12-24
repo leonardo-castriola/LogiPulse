@@ -1,19 +1,23 @@
 server:
-  port: 8081
+  port: ${SERVER_PORT:8081}
 
 spring:
   application:
     name: remessas-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5433/logipulse_remessas
-    username: logipulse
-    password: logipulse_dev_password
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/logipulse_remessas}
+    username: ${SPRING_DATASOURCE_USERNAME:logipulse}
+    password: ${SPRING_DATASOURCE_PASSWORD:logipulse_dev_password}
     driver-class-name: org.postgresql.Driver
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     open-in-view: false
     show-sql: false
     properties:
@@ -21,10 +25,10 @@ spring:
         format_sql: true
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: logipulse
-    password: logipulse_dev_password
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:logipulse}
+    password: ${SPRING_RABBITMQ_PASSWORD:logipulse_dev_password}
 
 management:
   endpoints:

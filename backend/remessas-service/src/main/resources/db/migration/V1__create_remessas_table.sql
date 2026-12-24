@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS remessas (
+    id UUID PRIMARY KEY,
+    codigo_rastreio VARCHAR(20) NOT NULL UNIQUE,
+    origem VARCHAR(150) NOT NULL,
+    destino VARCHAR(150) NOT NULL,
+    transportadora VARCHAR(100) NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    prazo_limite TIMESTAMP WITH TIME ZONE NOT NULL,
+    criada_em TIMESTAMP WITH TIME ZONE NOT NULL,
+    atualizada_em TIMESTAMP WITH TIME ZONE NOT NULL
+);

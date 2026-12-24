@@ -91,6 +91,7 @@ public class Remessa {
         this.atualizadaEm = agora;
 
         return new StatusRemessaAlteradoEvent(
+            UUID.randomUUID(),
             this.id,
             this.codigoRastreio.valor(),
             anterior,
