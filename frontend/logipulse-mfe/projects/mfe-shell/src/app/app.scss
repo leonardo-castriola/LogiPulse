@@ -9,13 +9,15 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 
 .shell-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
   padding: 0.85rem 1.5rem;
   background: #0f172a;
   color: #f8fafc;
@@ -26,11 +28,13 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  min-width: 0;
 }
 
 .brand-dot {
   width: 10px;
   height: 10px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: #38bdf8;
 }
@@ -47,6 +51,7 @@
   color: #94a3b8;
   padding-left: 0.5rem;
   border-left: 1px solid #334155;
+  white-space: nowrap;
 }
 
 .shell-nav {
@@ -62,6 +67,7 @@
   border-radius: 6px;
   font-size: 0.9rem;
   font-weight: 500;
+  white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -81,4 +87,24 @@
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .shell-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .shell-nav {
+    width: 100%;
+  }
+
+  .nav-link {
+    flex: 1;
+    text-align: center;
+    padding: 0.55rem 0.75rem;
+  }
 }

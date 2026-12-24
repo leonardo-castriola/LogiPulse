@@ -82,14 +82,14 @@ import { CriarRemessaRequest, Remessa, StatusRemessa } from '../models/remessa.m
             <tbody>
               @for (r of remessas(); track r.id) {
                 <tr>
-                  <td><strong>{{ r.codigoRastreio }}</strong></td>
-                  <td>{{ r.origem }} → {{ r.destino }}</td>
-                  <td>{{ r.transportadora }}</td>
-                  <td>{{ r.prazoLimite | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>
+                  <td data-label="Código"><strong>{{ r.codigoRastreio }}</strong></td>
+                  <td data-label="Rota">{{ r.origem }} → {{ r.destino }}</td>
+                  <td data-label="Transportadora">{{ r.transportadora }}</td>
+                  <td data-label="Prazo Limite">{{ r.prazoLimite | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td data-label="Status">
                     <span class="badge">{{ r.status }}</span>
                   </td>
-                  <td>
+                  <td data-label="Avançar Status">
                     <select
                       [ngModel]="r.status"
                       (ngModelChange)="mudarStatus(r.id, $event)"
@@ -101,7 +101,7 @@ import { CriarRemessaRequest, Remessa, StatusRemessa } from '../models/remessa.m
                   </td>
                 </tr>
               } @empty {
-                <tr>
+                <tr class="empty-row">
                   <td colspan="6" class="empty">Nenhuma remessa encontrada.</td>
                 </tr>
               }
@@ -112,22 +112,61 @@ import { CriarRemessaRequest, Remessa, StatusRemessa } from '../models/remessa.m
     </section>
   `,
   styles: [`
-    .page { padding: 1.5rem; font-family: system-ui, sans-serif; color: #1f2937; }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    * { box-sizing: border-box; }
+    .page { padding: 1.5rem; font-family: system-ui, sans-serif; color: #1f2937; max-width: 100%; overflow-x: hidden; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
     .page-header h2 { margin: 0; font-size: 1.5rem; }
     .page-header p { margin: 0.25rem 0 0; color: #6b7280; font-size: 0.9rem; }
     .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
-    input, select { padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
-    .btn-primary { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 0.55rem 1rem; cursor: pointer; font-weight: 600; }
+    input, select { width: 100%; min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; background: #fff; }
+    .btn-primary { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 0.55rem 1rem; cursor: pointer; font-weight: 600; width: 100%; }
     .btn-secondary { background: #f3f4f6; color: #1f2937; border: 1px solid #d1d5db; border-radius: 6px; padding: 0.5rem 1rem; cursor: pointer; }
     .table-wrap { overflow-x: auto; padding: 0; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; overflow-wrap: anywhere; }
     th { background: #f9fafb; font-weight: 600; color: #374151; }
-    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: 0.78rem; font-weight: 600; }
-    .alert-error { background: #fee2e2; color: #991b1b; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+    .alert-error { background: #fee2e2; color: #991b1b; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; overflow-wrap: anywhere; }
     .muted, .empty { color: #6b7280; text-align: center; padding: 1.5rem; }
+
+    @media (max-width: 768px) {
+      .page { padding: 1rem 0.75rem; }
+      .page-header h2 { font-size: 1.25rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .table-wrap { background: transparent; border: none; overflow: visible; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tbody tr {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+        padding: 0.25rem 0.75rem;
+      }
+      tbody tr:last-child { margin-bottom: 0; }
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.55rem 0;
+        border-bottom: 1px solid #f3f4f6;
+        text-align: right;
+      }
+      tbody td:last-child { border-bottom: none; }
+      tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #4b5563;
+        font-size: 0.8rem;
+        text-align: left;
+        flex-shrink: 0;
+      }
+      tbody td select { max-width: 170px; }
+      tbody tr.empty-row td { display: block; text-align: center; }
+      tbody tr.empty-row td::before { content: none; }
+    }
   `],
 })
 export class RemessasListComponent implements OnInit {
