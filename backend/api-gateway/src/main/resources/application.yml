@@ -49,6 +49,15 @@ resilience4j:
         baseConfig: default
       slaCircuitBreaker:
         baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 15s
+    instances:
+      remessasCircuitBreaker:
+        baseConfig: default
+      slaCircuitBreaker:
+        baseConfig: default
 
 management:
   endpoints:
