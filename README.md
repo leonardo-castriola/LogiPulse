@@ -195,6 +195,12 @@ Acesse a aplicação pelo **Host (`mfe-shell`)** em **`http://localhost:4200`**:
 4. O `sla-notificacoes-service` consome o evento da fila `sla.status-remessa-alterado.queue`, calcula o status de SLA (`NO_PRAZO`, `EM_RISCO` ou `VIOLADO`) e grava o alerta em `logipulse_sla`.
 5. Clique em **Dashboard SLA** na barra superior para visualizar os KPIs atualizados e o novo alerta na tabela.
 
+> **Dica (dados de demonstração):** para popular rapidamente 30 remessas (25 no prazo, 3 em risco e 2 violadas), execute:
+> ```powershell
+> .\scripts\seed-remessas.ps1                          # ambiente local (http://localhost:8080)
+> .\scripts\seed-remessas.ps1 -BaseUrl https://...     # ambiente em nuvem
+> ```
+
 ---
 
 ## 📦 O que já está implementado
